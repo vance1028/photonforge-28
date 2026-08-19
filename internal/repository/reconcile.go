@@ -14,18 +14,6 @@ type ReconcileResult struct {
 	Failed  int
 }
 
-func (p *Postgres) MarkExpiredMeasurementJobsWithoutAudit(ctx context.Context, now time.Time, limit int) (ReconcileResult, error) {
-	if limit < 1 || limit > 500 {
-		limit = 100
-	}
-	result, err := p.pool.Exec(ctx, `UPDATE measurement_jobs SET status='rejected',version=version+1 WHERE id IN (SELECT id FROM measurement_jobs WHERE status IN ('queued','completed','probe_transfer_pending','accepted','in_progress') AND expires_at < $1 ORDER BY expires_at LIMIT $2)`, now, limit)
-	if err != nil {
-		return ReconcileResult{}, fmt.Errorf("mark expired measurement_jobs: %w", err)
-	}
-	marked := int(result.RowsAffected())
-	return ReconcileResult{Scanned: marked, Marked: marked}, nil
-}
-
 func (p *Postgres) MarkExpiredMeasurementJobs(ctx context.Context, now time.Time, limit int) (ReconcileResult, error) {
 	if limit < 1 || limit > 500 {
 		limit = 100
